@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Slidelang — deck-as-code MVP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/vendor/pptxgen.bundle.js"></script>
+</head>
+<body>
+  <header>
+    <span class="brand">Slide<b>lang</b></span>
+    <span class="tag">prompt → deck spec → compiler → editable slides</span>
+    <span class="spacer"></span>
+    <span id="sourceTag"></span>
+  </header>
+
+  <main>
+    <!-- LEFT: prompt + slide list -->
+    <section class="col left">
+      <h3>Generate</h3>
+      <textarea id="prompt" placeholder="Describe your deck…"></textarea>
+      <div class="row" style="margin-top:8px;align-items:center">
+        <input type="file" id="fileInput" accept=".txt,.md,.markdown,.csv,.json,.text,.pdf" hidden />
+        <button id="fileBtn" class="btn">Choose content file…</button>
+        <button id="fileClear" class="btn" hidden>✕</button>
+      </div>
+      <div id="fileName" class="kbd"></div>
+      <div class="row" style="margin-top:10px;gap:10px">
+        <label class="sel-wrap">Structure
+          <select id="structureSel" class="sel">
+            <option value="freeform">Freeform</option>
+            <option value="pitch">Pitch deck</option>
+            <option value="investor_update">Investor update</option>
+            <option value="qbr">Quarterly review</option>
+            <option value="candidate">Candidate / resume</option>
+          </select>
+        </label>
+        <label class="sel-wrap">Theme
+          <select id="themeSel" class="sel">
+            <option value="editorial">Editorial</option>
+            <option value="corporate">Corporate</option>
+            <option value="midnight">Midnight</option>
+            <option value="minimal">Minimal</option>
+          </select>
+        </label>
+      </div>
+      <div id="themeSwatch" class="swatch-row"></div>
+      <div class="kbd">⌘/Ctrl + Enter to generate</div>
+      <div class="row" style="margin:10px 0 22px">
+        <button id="genBtn" class="btn primary full">Generate deck</button>
+      </div>
+
+      <h3>Revise with a prompt</h3>
+      <textarea id="reviseInput" placeholder="e.g. add a slide about pricing · make titles bigger · tighten the bullets" style="min-height:56px"></textarea>
+      <div class="row" style="margin:8px 0 22px">
+        <button id="reviseBtn" class="btn full" disabled>Apply changes</button>
+      </div>
+
+      <h3>Slides</h3>
+      <div id="thumbs"></div>
+      <div class="row">
+        <button id="addBtn" class="btn">+ Slide</button>
+        <button id="delBtn" class="btn">Delete</button>
+      </div>
+    </section>
+
+    <!-- CENTER: stage -->
+    <section class="col center">
+      <div class="stage-wrap">
+        <p class="deck-title" id="deckTitle">No deck yet</p>
+        <div id="stage"></div>
+      </div>
+      <div class="controls">
+        <button id="undoBtn" class="btn" title="Undo (⌘/Ctrl+Z)" disabled>↶ Undo</button>
+        <button id="redoBtn" class="btn" title="Redo (⌘/Ctrl+Shift+Z)" disabled>↷ Redo</button>
+        <button id="prevBtn" class="btn">‹ Prev</button>
+        <span id="slidePos">0 / 0</span>
+        <button id="nextBtn" class="btn">Next ›</button>
+      </div>
+      <div class="row">
+        <button id="jsonBtn" class="btn">Export spec (.json)</button>
+        <button id="pptxBtn" class="btn">Export .pptx</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: validation/repair -->
+    <section class="col right">
+      <div id="inspector" hidden>
+        <h3>Selected element <span id="insType" class="swatch-name"></span></h3>
+        <div id="insStyles">
+          <label class="ins-row">Font
+            <select id="insFont" class="sel">
+              <option value="">Theme default</option>
+              <option value="sans">Sans — IBM Plex</option>
+              <option value="serif">Serif — Instrument</option>
+              <option value="fraunces">Serif — Fraunces</option>
+              <option value="grotesk">Sans — Space Grotesk</option>
+              <option value="mono">Mono — IBM Plex</option>
+            </select>
+          </label>
+          <label class="ins-row">Color
+            <span class="ins-color">
+              <input type="color" id="insColor" />
+              <button id="insColorReset" class="btn mini">Use theme</button>
+            </span>
+          </label>
+          <label class="ins-row">Size <span id="insSizeVal" class="kbd"></span>
+            <input type="range" id="insSize" min="12" max="96" step="1" />
+          </label>
+        </div>
+        <button id="insDelete" class="btn danger full">🗑 Delete element</button>
+        <div class="divider"></div>
+      </div>
+      <div class="panel-head">
+        <h3 style="margin:0">Validation</h3>
+        <span id="issueCount" class="badge ok">0</span>
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <button id="validateBtn" class="btn">Validate</button>
+        <button id="repairBtn" class="btn primary">Repair</button>
+      </div>
+      <ul id="issues"></ul>
+      <div class="divider"></div>
+      <h3>Repair log</h3>
+      <div id="fixlog">Run “Validate”, then “Repair”.</div>
+    </section>
+  </main>
+
+  <div id="busy"><div class="spinner"></div><div id="busyMsg">Working…</div></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "slidelang-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prompt -> structured deck spec -> compiler -> editable slides, with a validate/repair loop.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "pptxgenjs": "^4.0.1",
+    "unpdf": "^1.6.2"
+  }
+}
